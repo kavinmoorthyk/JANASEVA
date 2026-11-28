@@ -1,0 +1,94 @@
+# JANASEVA — DIGITAL PUBLIC GRIEVANCE MANAGEMENT SYSTEM
+
+## 1. Introduction
+
+JANASEVA is a web-based public grievance management platform designed to connect citizens, government officials and field workers through a transparent complaint workflow. Citizens can report local civic issues without creating an account, view public complaints and track progress using a unique complaint ID.
+
+## 2. Problem Statement
+
+Citizens often face difficulty reporting civic problems and finding out whether action has been taken. Complaints may be scattered across channels, updates may be difficult to follow, and responsibility between departments may not be clear. JANASEVA provides one trackable platform for reporting, assigning, verifying and resolving civic issues.
+
+## 3. Objectives
+
+- Provide a simple public portal for reporting civic issues.
+- Capture category, description, photo evidence and geographic location.
+- Generate a unique complaint ID for every report.
+- Make public complaint information and status progress transparent.
+- Give authorised officials the ability to assign departments and manage the full workflow.
+- Give field workers limited permissions to verify complaints and update work progress.
+- Provide basic analytics and SLA monitoring.
+
+## 4. User Roles
+
+### 4.1 Public / Citizen
+
+No registration or login is required. Citizens can submit complaints, attach an optional image, select a map location or use GPS, view all public complaints and track a complaint by its ID. Public users cannot change complaint status or assign departments.
+
+### 4.2 Government Official
+
+Officials sign in using credentials configured securely on the server. They can view complaints, assign departments, update all workflow statuses, reopen complaints and review management analytics.
+
+### 4.3 Field Worker
+
+Workers sign in through a separate staff portal. They can view complaints and update status only to Verified or In Progress. They cannot assign departments or mark complaints Resolved.
+
+## 5. Complaint Workflow
+
+Submitted → Assigned → Verified → In Progress → Resolved
+
+The citizen submits a complaint and receives a UUID. An official assigns it to the responsible department. Field workers can verify the issue and mark work as in progress. An authorised official records resolution. Each status change is stored in complaint history and can be viewed publicly.
+
+## 6. Main Features
+
+- Public complaint submission with category, description and severity.
+- Optional JPG, PNG or WEBP image upload (up to 5 MB).
+- Leaflet map with OpenStreetMap tiles and browser GPS location.
+- Unique UUID complaint identifier.
+- Public complaint board with search and status filters.
+- Complaint tracking by ID.
+- Department assignment for officials.
+- Role-based status permissions enforced by the Express backend.
+- Status history and timestamps.
+- Basic duplicate suggestions based on category, description similarity and location proximity.
+- Priority scoring and service-level due dates.
+- Analytics for total complaints, statuses and overdue items.
+- Responsive light-themed interface.
+
+## 7. Technology Stack
+
+- Frontend: HTML5, CSS3 and JavaScript.
+- Backend: Node.js and Express.js.
+- Database: Supabase PostgreSQL.
+- File storage: Supabase Storage.
+- Authentication: JWT and bcryptjs.
+- Maps: Leaflet and OpenStreetMap.
+
+## 8. System Architecture
+
+The browser communicates with a Node.js Express API. Public endpoints allow complaint submission, public-safe complaint listing, department listing and history viewing. Staff endpoints require a signed JWT. The backend checks the staff role before allowing status changes or department assignment. The server uses the Supabase service-role key to access PostgreSQL and Storage; this key is never sent to the browser.
+
+## 9. Database Design
+
+The main `issues` table stores complaint information, coordinates, image URL, priority, status, department reference and SLA timestamps. The `departments` table stores active departments. The `assignments` table records department assignments. The `complaint_history` table records status transitions and actor roles. The `attachments` table is available for additional file metadata.
+
+## 10. Security and Privacy
+
+Staff credentials are configured through server environment variables and are not included in frontend code. Passwords are checked using bcryptjs and staff sessions use expiring JWT tokens. Role permissions are enforced on the server, not merely hidden in the interface. Supabase Row Level Security is enabled; the Express server uses the service-role key privately. Public complaint details and evidence images are intentionally public, so users should not enter personal or sensitive information into complaint descriptions or photos.
+
+## 11. Installation and Execution
+
+1. Install Node.js 18 or later.
+2. Run `npm install` in the project directory.
+3. Run `database/schema.sql` in the Supabase SQL Editor (after creating the base `issues` table if using a new Supabase project).
+4. Create a public Supabase Storage bucket named `janaseva-attachments`.
+5. Copy `.env.example` to `.env` and configure the Supabase URL, service-role key, JWT secret and unique staff credentials.
+6. Run `npm start`.
+7. Open `http://localhost:3000` in a browser.
+
+## 12. Limitations and Future Enhancements
+
+The duplicate detection feature currently provides suggestions and does not automatically merge reports. Production deployment should add CAPTCHA, rate limiting, content moderation, stronger staff account management, accessibility testing, monitoring, backups and an operational review process. Government use would also require integration with verified staff identity and department systems.
+
+## 13. Conclusion
+
+JANASEVA demonstrates a transparent digital workflow for public grievance reporting and resolution. By combining location-based complaint submission, public tracking, department assignment, role-based staff permissions and status history, the platform helps citizens follow progress and gives authorised teams a structured way to manage civic issues.
