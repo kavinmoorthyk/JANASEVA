@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#123b72"><meta name="description" content="JANASEVA — Digital Public Grievance Management System. Report, verify and resolve civic issues.">
+  
   <title>JANASEVA | Public Grievance Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -50,7 +51,13 @@
     <div class="list-toolbar"><div class="search-wrap"><span>⌕</span><input id="public-search" placeholder="Search by ID, category or description…"></div><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option>Submitted</option><option>Assigned</option><option>Verified</option><option>In Progress</option><option>Resolved</option></select><button class="btn btn-outline" id="refresh-btn">↻ Refresh</button></div>
     <div id="complaints-list" class="complaints-list"><div class="loading-state">Loading public complaints…</div></div><div id="empty-state" class="empty-state hidden">No complaints match your search.</div>
   </div></section>
-  <section class="section wrap" id="track"><div class="track-panel"><div><div class="eyebrow">STAY INFORMED</div><h2>Track your complaint</h2><p>Enter the complaint ID you received after submitting a report to view its current status and history.</p></div><form id="track-form" class="track-form"><label for="track-id">Complaint ID</label><div class="track-input-row"><input id="track-id" placeholder="Paste your complaint ID" required><button class="btn btn-primary" type="submit">Track →</button></div><div id="track-result" class="track-result"></div></form></div></section>
+  <section class="section wrap" id="track"><div class="track-panel"><div><div class="eyebrow">STAY INFORMED</div><h2>Track your complaint</h2><p>Enter the complaint ID you received after submitting a report to view its current status and history.</p></div><form id="track-form" class="track-form"><label for="track-id">Complaint ID</label><div class="track-input-row"><input id="track-id" placeholder="Paste your complaint ID" required><button class="btn btn-primary" type="submit">Track →</button></div><div id="track-result" class="track-result"></div>
+
+<div class="saved-complaints-section">
+  <h3>My saved complaint IDs</h3>
+  <p>Type a category to find your previous complaints, or leave empty to see all.</p>
+  <div id="saved-complaints-list" class="saved-complaints-list"></div>
+</div></form></div></section>
 </main>
 <footer class="footer"><div class="wrap footer-inner"><a class="brand footer-brand" href="#home"><span class="brand-mark">J</span><span><b>JANASEVA</b><small>REPORT. VERIFY. RESOLVE.</small></span></a><p>A transparent digital public grievance management system.</p><span>© <span id="year"></span> JANASEVA</span></div></footer>
 

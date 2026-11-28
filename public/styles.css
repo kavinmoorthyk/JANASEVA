@@ -2,3 +2,107 @@
 .upload-actions{display:flex;gap:6px;align-items:stretch}.upload-actions .upload-box{flex:1}.camera-btn{padding:8px 10px;white-space:nowrap}.camera-panel{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#f8fafd}.camera-panel video{width:100%;max-height:220px;object-fit:cover;border-radius:7px;background:#10243d;display:block;margin-bottom:9px}.map-search{display:flex;gap:8px;margin-bottom:9px}.map-search input{flex:1;min-width:0;border:1px solid #dfe6ef;border-radius:8px;padding:10px 12px;font-size:10px;outline:none}.map-search button{white-space:nowrap;padding:9px 12px}@media(max-width:680px){.upload-actions{align-items:stretch}.camera-btn{font-size:10px}.map-search button{font-size:9px;padding:8px}}
 
 .analytics-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.analytics-box{background:white;border:1px solid var(--line);border-radius:11px;padding:16px}.analytics-box h3{font:800 11px Manrope;margin:0 0 13px}.analytics-row{margin:9px 0}.analytics-label{display:flex;justify-content:space-between;font-size:9px;color:#6f8096;margin-bottom:5px;gap:10px}.analytics-track{height:5px;background:#edf1f6;border-radius:9px;overflow:hidden}.analytics-fill{height:100%;background:#4c83c3;border-radius:9px}@media(max-width:680px){.analytics-breakdown{grid-template-columns:1fr}}
+/* JANASEVA interactive map */
+#map {
+  width: 100%;
+  height: 380px;
+  min-height: 320px;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.leaflet-container {
+  cursor: grab;
+}
+
+.leaflet-container:active {
+  cursor: grabbing;
+}
+
+.map-popup-detail {
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #1769c2;
+  color: white;
+  cursor: pointer;
+}
+/* Saved complaint ID history */
+
+.saved-complaints-section {
+  margin-top: 22px;
+}
+
+.saved-complaints-section h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.saved-complaints-section > p {
+  font-size: 13px;
+  color: #718096;
+  margin-bottom: 12px;
+}
+
+.saved-complaints-list {
+  display: grid;
+  gap: 9px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.saved-complaint-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #dce6f2;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-complaint-item:hover {
+  border-color: #3478c7;
+  background: #f3f8ff;
+}
+
+.saved-complaint-item span {
+  display: grid;
+  gap: 4px;
+}
+
+.saved-complaint-item b {
+  color: #173b68;
+  font-size: 13px;
+}
+
+.saved-complaint-item small {
+  color: #718096;
+  font-size: 11px;
+}
+
+.saved-complaint-item code {
+  font-size: 11px;
+  color: #1769c2;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.saved-empty {
+  padding: 12px;
+  color: #718096;
+  font-size: 13px;
+  background: #f5f8fc;
+  border-radius: 8px;
+}
+.logo {
+  width: 180px;
+  height: auto;
+  object-fit: contain;
+}
