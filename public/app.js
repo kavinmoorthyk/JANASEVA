@@ -1,4 +1,3 @@
-
 'use strict';
 
 const $ = (id) => document.getElementById(id);
@@ -10,24 +9,12 @@ let map = null;
 let marker = null;
 let issueMarkerLayer = null;
 let cameraStream = null;
+let capturedPhotoFile = null;
 
-let staffToken =
-  sessionStorage.getItem('janaseva_staff_token') || '';
+let staffToken = sessionStorage.getItem('janaseva_staff_token') || '';
+let staffUser = JSON.parse(sessionStorage.getItem('janaseva_staff_user') || 'null');
 
-let staffUser =
-  JSON.parse(sessionStorage.getItem('janaseva_staff_user') || 'null');
-
-const STATUS = [
-  'Submitted',
-  'Assigned',
-  'Verified',
-  'In Progress',
-  'Resolved'
-];
-
-// ==========================================
-// GENERAL HELPERS
-// ==========================================
+const STATUS = ['Submitted', 'Assigned', 'Verified', 'In Progress', 'Resolved'];
 
 const esc = (v = '') =>
   String(v).replace(/[&<>"']/g, c => ({
@@ -39,22 +26,19 @@ const esc = (v = '') =>
   }[c]));
 
 const dateText = v =>
-  v
-    ? new Date(v).toLocaleString([], {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-      })
-    : '—';
+  v ? new Date(v).toLocaleString([], {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }) : '—';
 
 const statusClass = s =>
-  'status-' + String(s || 'submitted')
-    .toLowerCase()
-    .replace(/\s+/g, '-');
+  'status-' + String(s || 'submitted').toLowerCase().replace(/\s+/g, '-');
 
 const shortId = id =>
   String(id || '').length > 16
     ? String(id).slice(0, 8).toUpperCase()
     : String(id || '').toUpperCase();
+
 
 async function request(url, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -71,10 +55,7 @@ async function request(url, options = {}) {
     headers['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers
-  });
+  const res = await fetch(url, { ...options, headers });
 
   const type = res.headers.get('content-type') || '';
 
@@ -89,108 +70,16 @@ async function request(url, options = {}) {
   return data;
 }
 
+
 function showMessage(id, msg, success = false) {
   const el = $(id);
+
   if (!el) return;
 
   el.textContent = msg;
   el.classList.toggle('success', success);
 }
 
-// ==========================================
-// SAVED COMPLAINT IDS - LOCAL STORAGE
-// ==========================================
-
-const SAVED_COMPLAINTS_KEY =
-  'janaseva_saved_complaints_v1';
-
-function getSavedComplaints() {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(SAVED_COMPLAINTS_KEY) || '[]'
-    );
-
-    return Array.isArray(saved) ? saved : [];
-  } catch (error) {
-    console.error('Could not read saved complaints:', error);
-    return [];
-  }
-}
-
-function saveComplaintId(issue) {
-  if (!issue || !issue.id) return;
-
-  const saved = getSavedComplaints();
-
-  // Avoid duplicate entries.
-  const updated = saved.filter(
-    item => item.id !== issue.id
-  );
-
-  // Add the newest complaint at the top.
-  updated.unshift({
-    id: issue.id,
-    category: issue.category || 'Other',
-    savedAt: issue.createdAt || new Date().toISOString()
-  });
-
-  // Keep a maximum of 100 saved complaints.
-  try {
-    localStorage.setItem(
-      SAVED_COMPLAINTS_KEY,
-      JSON.stringify(updated.slice(0, 100))
-    );
-  } catch (error) {
-    console.error('Could not save complaint:', error);
-  }
-}
-
-function renderSavedComplaintIds() {
-  const container = $('saved-complaints-list');
-
-  if (!container) return;
-
-  const query = ($('track-id')?.value || '')
-    .trim()
-    .toLowerCase();
-
-  const saved = getSavedComplaints();
-
-  const filtered = saved.filter(item => {
-    if (!query) return true;
-
-    return (
-      String(item.category || '')
-        .toLowerCase()
-        .includes(query) ||
-      String(item.id || '')
-        .toLowerCase()
-        .includes(query)
-    );
-  });
-
-  if (!filtered.length) {
-    container.innerHTML = saved.length
-      ? '<p class="saved-empty">No saved complaints match your search.</p>'
-      : '<p class="saved-empty">No saved complaint IDs yet. Submit a complaint to save it here.</p>';
-
-    return;
-  }
-
-  container.innerHTML = filtered.map(item => `
-    <button
-      type="button"
-      class="saved-complaint-item"
-      data-saved-complaint-id="${esc(item.id)}"
-    >
-      <span>
-        <b>${esc(item.category)}</b>
-        <small>${esc(dateText(item.savedAt))}</small>
-      </span>
-      <code>${esc(item.id)}</code>
-    </button>
-  `).join('');
-}
 
 // ==========================================
 // MAP
@@ -209,13 +98,10 @@ function initMap() {
     zoomControl: true
   }).setView([11.0168, 76.9558], 12);
 
-  L.tileLayer(
-    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }
-  ).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
 
   issueMarkerLayer = L.layerGroup().addTo(map);
 
@@ -236,6 +122,7 @@ function initMap() {
   });
 }
 
+
 function setLocation(lat, lon, pan = false) {
   $('latitude').value = Number(lat).toFixed(6);
   $('longitude').value = Number(lon).toFixed(6);
@@ -255,6 +142,7 @@ function setLocation(lat, lon, pan = false) {
     }
   }
 }
+
 
 function renderIssueMarkers() {
   if (!map || !issueMarkerLayer) return;
@@ -283,8 +171,7 @@ function renderIssueMarkers() {
         <button
           type="button"
           class="map-popup-detail"
-          data-map-detail="${esc(x.id)}"
-        >
+          data-map-detail="${esc(x.id)}">
           View complaint
         </button>
       </div>
@@ -300,6 +187,7 @@ function renderIssueMarkers() {
       Number(valid[0].latitude),
       Number(valid[0].longitude)
     ], 14);
+
   } else if (valid.length > 1) {
     const bounds = L.latLngBounds(
       valid.map(x => [
@@ -315,6 +203,7 @@ function renderIssueMarkers() {
   }
 }
 
+
 // ==========================================
 // PUBLIC COMPLAINTS
 // ==========================================
@@ -328,13 +217,13 @@ async function loadPublic() {
     renderIssueMarkers();
 
   } catch (e) {
-    $('complaints-list').innerHTML = `
-      <div class="loading-state">
+    $('complaints-list').innerHTML =
+      `<div class="loading-state">
         Could not load complaints. ${esc(e.message)}
-      </div>
-    `;
+      </div>`;
   }
 }
+
 
 function renderStats() {
   const total = issues.length;
@@ -348,8 +237,7 @@ function renderStats() {
   ).length;
 
   const high = issues.filter(
-    x =>
-      ['High', 'Critical'].includes(x.priority) ||
+    x => ['High', 'Critical'].includes(x.priority) ||
       Number(x.priorityScore) >= 70
   ).length;
 
@@ -359,6 +247,7 @@ function renderStats() {
   $('high-count').textContent = high;
 }
 
+
 function issueCard(x, staff = false) {
   const image = x.imageUrl
     ? `<img src="${esc(x.imageUrl)}" alt="Complaint evidence" loading="lazy">`
@@ -366,9 +255,13 @@ function issueCard(x, staff = false) {
 
   return `
     <article class="complaint-card">
-      <div class="complaint-thumb">${image}</div>
+
+      <div class="complaint-thumb">
+        ${image}
+      </div>
 
       <div class="complaint-info">
+
         <div class="complaint-topline">
           <span class="status-pill ${statusClass(x.status)}">
             ${esc(x.status || 'Submitted')}
@@ -394,10 +287,12 @@ function issueCard(x, staff = false) {
             View details & history →
           </button>
         </div>
+
       </div>
     </article>
   `;
 }
+
 
 function renderPublicList() {
   const q = ($('public-search').value || '').toLowerCase();
@@ -415,11 +310,9 @@ function renderPublicList() {
   $('complaints-list').innerHTML =
     rows.length ? rows.map(x => issueCard(x)).join('') : '';
 
-  $('empty-state').classList.toggle(
-    'hidden',
-    rows.length !== 0
-  );
+  $('empty-state').classList.toggle('hidden', rows.length !== 0);
 }
+
 
 // ==========================================
 // COMPLAINT DETAILS AND HISTORY
@@ -449,21 +342,39 @@ async function openDetails(id) {
       </span>
     </div>
 
-    <p class="detail-desc">${esc(x.description)}</p>
+    <p class="detail-desc">
+      ${esc(x.description)}
+    </p>
 
-    ${x.imageUrl
-      ? `<img class="detail-image" src="${esc(x.imageUrl)}" alt="Complaint photo">`
-      : ''
+    ${
+      x.imageUrl
+        ? `<img class="detail-image"
+             src="${esc(x.imageUrl)}"
+             alt="Complaint photo">`
+        : ''
     }
 
     <p class="detail-desc">
-      <b>Complaint ID:</b> ${esc(x.id)}<br>
-      <b>Category:</b> ${esc(x.category)}<br>
-      <b>Location:</b> ${esc(x.address || 'Map location selected')}<br>
-      <b>Coordinates:</b> ${x.latitude ?? '—'}, ${x.longitude ?? '—'}<br>
+      <b>Complaint ID:</b> ${esc(x.id)}
+      <br>
+
+      <b>Category:</b> ${esc(x.category)}
+      <br>
+
+      <b>Location:</b> ${esc(x.address || 'Map location selected')}
+      <br>
+
+      <b>Coordinates:</b>
+      ${x.latitude ?? '—'}, ${x.longitude ?? '—'}
+      <br>
+
       <b>Department:</b>
-      ${esc(departments.find(d => d.id === x.departmentId)?.name || 'Not assigned')}<br>
-      <b>Reported:</b> ${esc(dateText(x.createdAt))}<br>
+      ${esc(departments.find(d => d.id === x.departmentId)?.name || 'Not assigned')}
+      <br>
+
+      <b>Reported:</b> ${esc(dateText(x.createdAt))}
+      <br>
+
       <b>SLA due:</b> ${esc(dateText(x.slaDueAt))}
     </p>
 
@@ -487,6 +398,7 @@ async function openDetails(id) {
       ? history.map(h => `
           <div class="history-item">
             <b>${esc(h.new_status || 'Update')}</b>
+
             <small>
               ${esc(dateText(h.created_at))}
               · ${esc(h.actor_role || 'system')}
@@ -501,6 +413,7 @@ async function openDetails(id) {
   }
 }
 
+
 async function loadDepartments() {
   try {
     departments = await request(`${API}/departments`);
@@ -508,6 +421,147 @@ async function loadDepartments() {
     departments = [];
   }
 }
+
+
+// ==========================================
+// CAMERA-ONLY PHOTO EVIDENCE
+// ==========================================
+
+// Disable the ordinary file picker.
+// Users must capture evidence using the camera.
+
+$('image').disabled = true;
+$('image').hidden = true;
+
+const imagePickerLabel = document.querySelector('label[for="image"]');
+
+if (imagePickerLabel) {
+  imagePickerLabel.hidden = true;
+}
+
+$('camera-btn').textContent = '📷 Open camera (required)';
+
+
+// Open the camera.
+
+$('camera-btn').addEventListener('click', async () => {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Camera access is not supported in this browser.');
+    }
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' }
+      },
+      audio: false
+    });
+
+    $('camera-video').srcObject = cameraStream;
+    $('camera-panel').classList.remove('hidden');
+
+  } catch (err) {
+    showMessage(
+      'form-message',
+      err.message ||
+      'Unable to access camera. Allow camera permission and use HTTPS or localhost.'
+    );
+  }
+});
+
+
+// Stop the camera.
+
+function closeCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+
+  $('camera-video').srcObject = null;
+  $('camera-panel').classList.add('hidden');
+}
+
+$('close-camera').addEventListener('click', closeCamera);
+
+
+// Capture a new photo.
+
+$('capture-photo').addEventListener('click', () => {
+  const video = $('camera-video');
+  const canvas = $('camera-canvas');
+
+  if (!video.videoWidth) {
+    showMessage('form-message', 'Camera is not ready. Please try again.');
+    return;
+  }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  canvas.getContext('2d').drawImage(
+    video,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  canvas.toBlob(blob => {
+    if (!blob) {
+      showMessage('form-message', 'Could not capture the photo. Try again.');
+      return;
+    }
+
+    const file = new File(
+      [blob],
+      `janaseva-${Date.now()}.jpg`,
+      { type: 'image/jpeg' }
+    );
+
+    if (file.size > 5 * 1024 * 1024) {
+      showMessage(
+        'form-message',
+        'Captured image is larger than 5 MB. Please capture again.'
+      );
+      return;
+    }
+
+    capturedPhotoFile = file;
+
+    $('image-preview').innerHTML = `
+      Captured photo:
+      ${esc(file.name)}
+      (${(file.size / 1024 / 1024).toFixed(2)} MB)
+
+      <img
+        src="${URL.createObjectURL(file)}"
+        alt="Captured evidence preview">
+
+      <button
+        type="button"
+        id="retake-photo"
+        class="small-link">
+        Retake photo
+      </button>
+    `;
+
+    closeCamera();
+
+  }, 'image/jpeg', 0.88);
+});
+
+
+// Retake the photo.
+
+document.addEventListener('click', e => {
+  if (e.target.closest('#retake-photo')) {
+    $('image-preview').innerHTML = '';
+    capturedPhotoFile = null;
+    $('camera-btn').click();
+  }
+});
+
 
 // ==========================================
 // SUBMIT COMPLAINT
@@ -524,6 +578,13 @@ $('issue-form').addEventListener('submit', async e => {
   showMessage('form-message', '');
 
   try {
+    // Photo is compulsory.
+    if (!capturedPhotoFile) {
+      throw new Error(
+        'A camera photo is required. Please open the camera and capture the complaint evidence.'
+      );
+    }
+
     const fd = new FormData();
 
     fd.append('category', $('category').value);
@@ -543,18 +604,17 @@ $('issue-form').addEventListener('submit', async e => {
       )
     );
 
-    if ($('image').files[0]) {
-      fd.append('image', $('image').files[0]);
-    }
+    // Attach the camera-captured image.
+    fd.append(
+      'image',
+      capturedPhotoFile,
+      capturedPhotoFile.name
+    );
 
     const result = await request(`${API}/issues`, {
       method: 'POST',
       body: fd
     });
-
-    // SAVE THE NEW COMPLAINT ID IN THIS BROWSER.
-    saveComplaintId(result.issue);
-    renderSavedComplaintIds();
 
     showMessage(
       'form-message',
@@ -565,6 +625,8 @@ $('issue-form').addEventListener('submit', async e => {
     $('issue-form').reset();
 
     closeCamera();
+
+    capturedPhotoFile = null;
 
     $('image-preview').innerHTML = '';
     $('char-count').textContent = '0 / 1000';
@@ -590,12 +652,11 @@ $('issue-form').addEventListener('submit', async e => {
     $('track-id').value = result.issue.id;
 
     $('track-result').innerHTML = `
-      <b>Saved successfully.</b><br>
+      <b>Saved successfully.</b>
+      <br>
       Complaint ID:
       <code>${esc(result.issue.id)}</code>
     `;
-
-    renderSavedComplaintIds();
 
   } catch (err) {
     showMessage('form-message', err.message);
@@ -606,115 +667,12 @@ $('issue-form').addEventListener('submit', async e => {
   }
 });
 
-// ==========================================
-// DESCRIPTION CHARACTER COUNT
-// ==========================================
 
 $('description').addEventListener('input', e => {
   $('char-count').textContent =
     `${e.target.value.length} / 1000`;
 });
 
-// ==========================================
-// IMAGE UPLOAD
-// ==========================================
-
-$('image').addEventListener('change', () => {
-  const f = $('image').files[0];
-
-  $('image-preview').innerHTML = f
-    ? `Selected: ${esc(f.name)} (${(f.size / 1024 / 1024).toFixed(2)} MB)`
-    : '';
-
-  if (f && f.size > 5 * 1024 * 1024) {
-    showMessage('form-message', 'Image must be 5 MB or smaller.');
-
-    $('image').value = '';
-    $('image-preview').innerHTML = '';
-  }
-});
-
-// ==========================================
-// CAMERA
-// ==========================================
-
-$('camera-btn').addEventListener('click', async () => {
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error(
-        'Camera access is not supported in this browser.'
-      );
-    }
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: 'environment' }
-      },
-      audio: false
-    });
-
-    $('camera-video').srcObject = cameraStream;
-    $('camera-panel').classList.remove('hidden');
-
-  } catch (err) {
-    showMessage(
-      'form-message',
-      err.message ||
-      'Unable to access camera. Allow camera permission and use HTTPS or localhost.'
-    );
-  }
-});
-
-function closeCamera() {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(t => t.stop());
-    cameraStream = null;
-  }
-
-  $('camera-video').srcObject = null;
-  $('camera-panel').classList.add('hidden');
-}
-
-$('close-camera').addEventListener('click', closeCamera);
-
-$('capture-photo').addEventListener('click', () => {
-  const video = $('camera-video');
-  const canvas = $('camera-canvas');
-
-  if (!video.videoWidth) return;
-
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-
-  canvas.getContext('2d').drawImage(video, 0, 0);
-
-  canvas.toBlob(blob => {
-    if (!blob) return;
-
-    const file = new File(
-      [blob],
-      `janaseva-${Date.now()}.jpg`,
-      { type: 'image/jpeg' }
-    );
-
-    const dt = new DataTransfer();
-    dt.items.add(file);
-
-    $('image').files = dt.files;
-
-    $('image-preview').innerHTML = `
-      Captured photo: ${esc(file.name)}
-      (${(file.size / 1024 / 1024).toFixed(2)} MB)
-      <img
-        src="${URL.createObjectURL(file)}"
-        alt="Captured evidence preview"
-      >
-    `;
-
-    closeCamera();
-
-  }, 'image/jpeg', 0.88);
-});
 
 // ==========================================
 // LOCATION SEARCH
@@ -766,12 +724,14 @@ $('search-location-btn').addEventListener('click', async () => {
   }
 });
 
+
 $('location-search').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
     $('search-location-btn').click();
   }
 });
+
 
 // ==========================================
 // GPS LOCATION
@@ -818,21 +778,16 @@ $('gps-btn').addEventListener('click', () => {
   );
 });
 
+
 // ==========================================
-// PUBLIC LIST EVENTS
+// PUBLIC SEARCH AND FILTERS
 // ==========================================
 
 $('refresh-btn').addEventListener('click', loadPublic);
 
-$('public-search').addEventListener(
-  'input',
-  renderPublicList
-);
+$('public-search').addEventListener('input', renderPublicList);
 
-$('status-filter').addEventListener(
-  'change',
-  renderPublicList
-);
+$('status-filter').addEventListener('change', renderPublicList);
 
 $('complaints-list').addEventListener('click', e => {
   const b = e.target.closest('[data-detail]');
@@ -841,6 +796,7 @@ $('complaints-list').addEventListener('click', e => {
     openDetails(b.dataset.detail);
   }
 });
+
 
 // ==========================================
 // TRACK COMPLAINT
@@ -869,30 +825,29 @@ $('track-form').addEventListener('submit', async e => {
     if (!x) {
       $('track-result').textContent =
         'No complaint found with that ID. Check the ID and try again.';
-
       return;
     }
-
-    // SAVE A SUCCESSFULLY FOUND ID TOO.
-    saveComplaintId(x);
-    renderSavedComplaintIds();
 
     $('track-result').innerHTML = `
       <b>${esc(x.title || x.category)}</b>
       <br>
+
       Status:
       <span class="status-pill ${statusClass(x.status)}">
         ${esc(x.status)}
       </span>
+
       <br>
+
       Last updated:
       ${esc(dateText(x.updatedAt || x.createdAt))}
+
       <br>
+
       <button
         class="small-link"
         type="button"
-        data-track-detail="${esc(x.id)}"
-      >
+        data-track-detail="${esc(x.id)}">
         View full history →
       </button>
     `;
@@ -902,26 +857,6 @@ $('track-form').addEventListener('submit', async e => {
   }
 });
 
-// Filter saved IDs whenever the user types.
-$('track-id').addEventListener('input', () => {
-  renderSavedComplaintIds();
-});
-
-// Select a saved complaint ID.
-$('saved-complaints-list').addEventListener('click', e => {
-  const button = e.target.closest(
-    '[data-saved-complaint-id]'
-  );
-
-  if (!button) return;
-
-  $('track-id').value =
-    button.dataset.savedComplaintId;
-
-  renderSavedComplaintIds();
-
-  $('track-id').focus();
-});
 
 $('track-result').addEventListener('click', e => {
   const b = e.target.closest('[data-track-detail]');
@@ -931,8 +866,9 @@ $('track-result').addEventListener('click', e => {
   }
 });
 
+
 // ==========================================
-// CLOSE MODALS
+// MODAL CLOSE
 // ==========================================
 
 document.addEventListener('click', e => {
@@ -942,6 +878,7 @@ document.addEventListener('click', e => {
     $(c.dataset.close).classList.add('hidden');
   }
 });
+
 
 // ==========================================
 // STAFF LOGIN
@@ -965,14 +902,9 @@ $('staff-back').addEventListener('click', () => {
 
 $('toggle-password').addEventListener('click', () => {
   $('password').type =
-    $('password').type === 'password'
-      ? 'text'
-      : 'password';
+    $('password').type === 'password' ? 'text' : 'password';
 });
 
-// ==========================================
-// STAFF AUTHENTICATION
-// ==========================================
 
 $('login-form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -986,7 +918,6 @@ $('login-form').addEventListener('submit', async e => {
   try {
     const data = await request(`${API}/auth/login`, {
       method: 'POST',
-
       body: JSON.stringify({
         username: $('username').value.trim(),
         password: $('password').value
@@ -1028,6 +959,7 @@ $('login-form').addEventListener('submit', async e => {
   }
 });
 
+
 // ==========================================
 // STAFF WORKSPACE
 // ==========================================
@@ -1058,8 +990,9 @@ async function showWorkspace() {
   renderStaffList();
 }
 
+
 // ==========================================
-// ANALYTICS
+// STAFF ANALYTICS
 // ==========================================
 
 function renderAnalytics() {
@@ -1093,7 +1026,6 @@ function renderAnalytics() {
   const categories = issues.reduce((a, x) => {
     a[x.category || 'Other'] =
       (a[x.category || 'Other'] || 0) + 1;
-
     return a;
   }, {});
 
@@ -1125,6 +1057,7 @@ function renderAnalytics() {
           entries.length
             ? entries.map(([k, v]) => `
                 <div class="analytics-row">
+
                   <div class="analytics-label">
                     <span>${esc(k)}</span>
                     <b>${v}</b>
@@ -1133,9 +1066,10 @@ function renderAnalytics() {
                   <div class="analytics-track">
                     <div
                       class="analytics-fill"
-                      style="width:${v / max * 100}%"
-                    ></div>
+                      style="width:${v / max * 100}%">
+                    </div>
                   </div>
+
                 </div>
               `).join('')
             : '<small>No data yet.</small>'
@@ -1149,6 +1083,7 @@ function renderAnalytics() {
     makeBox('BY CATEGORY', categories) +
     makeBox('BY DEPARTMENT', depts);
 }
+
 
 // ==========================================
 // STAFF COMPLAINT LIST
@@ -1169,8 +1104,7 @@ function renderStaffList() {
 
   $('staff-complaints').innerHTML = rows.length
     ? rows.map(x => {
-        const canOfficial =
-          staffUser?.role === 'official';
+        const canOfficial = staffUser?.role === 'official';
 
         const statuses = canOfficial
           ? STATUS
@@ -1179,15 +1113,16 @@ function renderStaffList() {
         const deptOptions = departments.map(d => `
           <option
             value="${esc(d.id)}"
-            ${d.id === x.departmentId ? 'selected' : ''}
-          >
+            ${d.id === x.departmentId ? 'selected' : ''}>
             ${esc(d.name)}
           </option>
         `).join('');
 
         return `
           <article class="staff-issue">
+
             <div>
+
               <div class="complaint-topline">
                 <span class="status-pill ${statusClass(x.status)}">
                   ${esc(x.status)}
@@ -1208,14 +1143,27 @@ function renderStaffList() {
               <p>
                 ${esc(x.description)}
                 <br><br>
-                <b>Category:</b> ${esc(x.category)}
+
+                <b>Category:</b>
+                ${esc(x.category)}
+
                 &nbsp;
-                <b>Location:</b> ${esc(x.address || 'Map pin')}
+
+                <b>Location:</b>
+                ${esc(x.address || 'Map pin')}
+
                 <br>
-                <b>Reported:</b> ${esc(dateText(x.createdAt))}
+
+                <b>Reported:</b>
+                ${esc(dateText(x.createdAt))}
+
                 &nbsp;
-                <b>Due:</b> ${esc(dateText(x.slaDueAt))}
+
+                <b>Due:</b>
+                ${esc(dateText(x.slaDueAt))}
+
                 <br>
+
                 <b>Department:</b>
                 ${esc(departments.find(d => d.id === x.departmentId)?.name || 'Not assigned')}
               </p>
@@ -1223,13 +1171,14 @@ function renderStaffList() {
               <button
                 class="small-link"
                 style="margin-top:12px"
-                data-detail="${esc(x.id)}"
-              >
+                data-detail="${esc(x.id)}">
                 View complaint & history →
               </button>
+
             </div>
 
             <div class="staff-controls">
+
               ${
                 canOfficial
                   ? `
@@ -1242,8 +1191,7 @@ function renderStaffList() {
 
                     <button
                       class="btn btn-soft"
-                      data-assign="${esc(x.id)}"
-                    >
+                      data-assign="${esc(x.id)}">
                       Assign department
                     </button>
                   `
@@ -1264,21 +1212,22 @@ function renderStaffList() {
 
               <input
                 data-note="${esc(x.id)}"
-                placeholder="Optional update note"
-              >
+                placeholder="Optional update note">
 
               <button
                 class="btn btn-primary"
-                data-update="${esc(x.id)}"
-              >
+                data-update="${esc(x.id)}">
                 Save update
               </button>
+
             </div>
+
           </article>
         `;
       }).join('')
     : '<div class="empty-state">No complaints found.</div>';
 }
+
 
 // ==========================================
 // STAFF ACTIONS
@@ -1289,7 +1238,6 @@ $('staff-complaints').addEventListener('click', async e => {
   const assign = e.target.closest('[data-assign]');
   const update = e.target.closest('[data-update]');
 
-  // Ignore clicks on dropdowns, inputs and blank card space.
   if (detail) {
     openDetails(detail.dataset.detail);
     return;
@@ -1364,6 +1312,7 @@ $('staff-complaints').addEventListener('click', async e => {
   }
 });
 
+
 // ==========================================
 // MAP POPUP DETAILS
 // ==========================================
@@ -1376,19 +1325,14 @@ document.addEventListener('click', e => {
   }
 });
 
+
 // ==========================================
-// STAFF SEARCH AND REFRESH
+// STAFF FILTERS AND REFRESH
 // ==========================================
 
-$('staff-search').addEventListener(
-  'input',
-  renderStaffList
-);
+$('staff-search').addEventListener('input', renderStaffList);
 
-$('staff-status-filter').addEventListener(
-  'change',
-  renderStaffList
-);
+$('staff-status-filter').addEventListener('change', renderStaffList);
 
 $('staff-refresh').addEventListener('click', async () => {
   await loadPublic();
@@ -1396,6 +1340,7 @@ $('staff-refresh').addEventListener('click', async () => {
   renderAnalytics();
   renderStaffList();
 });
+
 
 // ==========================================
 // LOGOUT
@@ -1418,14 +1363,12 @@ $('logout-btn').addEventListener('click', () => {
   );
 });
 
+
 // ==========================================
-// START JANASEVA
+// INITIALIZE WEBSITE
 // ==========================================
 
 $('year').textContent = new Date().getFullYear();
-
-// Display all saved complaint IDs when the website opens.
-renderSavedComplaintIds();
 
 (async () => {
   try {
@@ -1446,7 +1389,9 @@ renderSavedComplaintIds();
       <div class="loading-state">
         JANASEVA server is not connected yet.
         Start the Node.js server and configure Supabase to load live complaints.
+
         <br>
+
         <small>${esc(e.message)}</small>
       </div>
     `;
